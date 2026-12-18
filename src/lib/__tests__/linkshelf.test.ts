@@ -12,7 +12,12 @@ import {
   saveLink,
   updateLink,
 } from '@/lib/storage';
-import { exportAsBookmarksHtml, exportAsJson, parseJsonImport } from '@/lib/importExport';
+import {
+  exportAsBookmarksHtml,
+  exportAsJson,
+  parseChromeBookmarksTree,
+  parseJsonImport,
+} from '@/lib/importExport';
 import { checkLinkHealth } from '@/lib/linkChecker';
 import { DEFAULT_SETTINGS } from '@/types/linkshelf';
 
@@ -176,6 +181,36 @@ describe('Import & Export', () => {
     const summary2 = await importShelfPayload(parsed, { skipDuplicates: true });
     expect(summary2.addedLinks).toBe(0);
     expect(summary2.skippedDuplicates).toBe(1);
+  });
+
+  it('converts Chrome bookmarks tree folders into collections and links', () => {
+    const parsed = parseChromeBookmarksTree([
+      {
+        title: '',
+        children: [
+          {
+            title: 'Bookmarks bar',
+            children: [
+              { title: 'Root Bookmark', url: 'https://example.com/root', dateAdded: 1700000000000 },
+              {
+                title: 'Design Inspo',
+                children: [
+                  { title: 'Type Scale', url: 'https://typescale.com/?utm_source=bm' },
+                  { title: 'Ignore JS', url: 'javascript:alert(1)' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    expect(parsed.collections).toHaveLength(1);
+    expect(parsed.collections[0].name).toBe('Design Inspo');
+    expect(parsed.links).toHaveLength(2);
+    expect(parsed.links[0].collectionId).toBeNull();
+    expect(parsed.links[1].collectionId).toBe(parsed.collections[0].id);
+    expect(parsed.links[1].normalizedUrl).toBe('https://typescale.com/');
   });
 });
 

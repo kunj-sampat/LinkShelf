@@ -34,8 +34,12 @@
     "tabs",
     "contextMenus",
     "notifications",
-    "favicon"
+    "favicon",
+    "bookmarks"
   ],
+  "omnibox": {
+    "keyword": "ls"
+  },
   "host_permissions": [
     "http://*/*",
     "https://*/*"

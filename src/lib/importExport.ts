@@ -343,3 +343,97 @@ export function parseBookmarksHtmlImport(
 
   return { collections, links };
 }
+
+export interface BookmarkTreeNodeLike {
+  title: string;
+  url?: string;
+  dateAdded?: number;
+  children?: BookmarkTreeNodeLike[];
+}
+
+const CHROME_ROOT_FOLDER_NAMES = new Set([
+  '',
+  'bookmarks bar',
+  'bookmarks menu',
+  'other bookmarks',
+  'mobile bookmarks',
+]);
+
+/**
+ * Converts Chrome's `chrome.bookmarks.getTree()` structure into LinkShelf
+ * collections and saved links.
+ */
+export function parseChromeBookmarksTree(
+  nodes: BookmarkTreeNodeLike[],
+  settings: LinkShelfSettings = DEFAULT_SETTINGS
+): ParsedImportPayload {
+  const collections: Collection[] = [];
+  const collectionByName = new Map<string, Collection>();
+  const links: SavedLink[] = [];
+  const now = Date.now();
+
+  const getOrCreateCollection = (folderName: string | null): string | null => {
+    if (!folderName) return null;
+    const clean = folderName.trim();
+    if (!clean || CHROME_ROOT_FOLDER_NAMES.has(clean.toLowerCase())) {
+      return null;
+    }
+    const key = clean.toLowerCase();
+    const existing = collectionByName.get(key);
+    if (existing) return existing.id;
+
+    const col: Collection = {
+      id: crypto.randomUUID(),
+      name: clean,
+      color: COLLECTION_COLORS[collections.length % COLLECTION_COLORS.length].value,
+      createdAt: now,
+      updatedAt: now,
+    };
+    collections.push(col);
+    collectionByName.set(key, col);
+    return col.id;
+  };
+
+  const walk = (node: BookmarkTreeNodeLike, currentFolder: string | null) => {
+    if (node.url) {
+      const href = node.url.trim();
+      if (!href || href.startsWith('javascript:')) return;
+      const createdAt =
+        typeof node.dateAdded === 'number' && node.dateAdded > 0 ? node.dateAdded : now;
+
+      links.push({
+        id: crypto.randomUUID(),
+        url: href,
+        normalizedUrl: normalizeUrl(href, settings),
+        domain: extractDomain(href),
+        title: node.title?.trim() || href,
+        note: '',
+        collectionId: getOrCreateCollection(currentFolder),
+        tags: [],
+        isFavourite: false,
+        faviconUrl: getFaviconUrl(href),
+        createdAt,
+        updatedAt: createdAt,
+        health: { status: 'unchecked' },
+      });
+      return;
+    }
+
+    const folderTitle = node.title?.trim() ?? '';
+    const nextFolder = CHROME_ROOT_FOLDER_NAMES.has(folderTitle.toLowerCase())
+      ? currentFolder
+      : folderTitle;
+
+    if (Array.isArray(node.children)) {
+      for (const child of node.children) {
+        walk(child, nextFolder);
+      }
+    }
+  };
+
+  for (const root of nodes) {
+    walk(root, null);
+  }
+
+  return { collections, links };
+}

@@ -4,6 +4,7 @@ import {
   Activity,
   AlertTriangle,
   Archive,
+  Bookmark,
   BookmarkCheck,
   CheckCircle2,
   Clock,
@@ -67,6 +68,7 @@ import {
   exportAsBookmarksHtml,
   exportAsJson,
   parseBookmarksHtmlImport,
+  parseChromeBookmarksTree,
   parseJsonImport,
 } from '@/lib/importExport';
 import { checkLinkHealth, checkLinksBatch } from '@/lib/linkChecker';
@@ -120,7 +122,9 @@ export function OptionsApp() {
 
   const [section, setSection] = React.useState<SectionView>(resolveInitialSection);
   const [selectedCollectionId, setSelectedCollectionId] = React.useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = React.useState('');
+  const [searchQuery, setSearchQuery] = React.useState(
+    () => new URLSearchParams(window.location.search).get('q') ?? ''
+  );
   const [activeTag, setActiveTag] = React.useState<string | null>(null);
   const [sortBy, setSortBy] = React.useState<SortOption>('newest');
   const [healthFilter, setHealthFilter] = React.useState<LinkHealthStatus | 'all' | 'issues'>(
@@ -143,6 +147,7 @@ export function OptionsApp() {
 
   // Import/export state
   const [skipDupesOnImport, setSkipDupesOnImport] = React.useState(true);
+  const [importingChromeBookmarks, setImportingChromeBookmarks] = React.useState(false);
   const [importStatus, setImportStatus] = React.useState<{
     type: 'success' | 'error';
     message: string;
@@ -332,6 +337,43 @@ export function OptionsApp() {
       });
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleImportChromeBookmarks = async () => {
+    if (typeof chrome === 'undefined' || !chrome.bookmarks?.getTree) {
+      setImportStatus({
+        type: 'error',
+        message: 'Chrome Bookmarks API is only available when running as a loaded extension.',
+      });
+      return;
+    }
+
+    setImportingChromeBookmarks(true);
+    setImportStatus(null);
+    try {
+      const tree = await chrome.bookmarks.getTree();
+      const parsed = parseChromeBookmarksTree(tree, data.settings);
+      if (parsed.links.length === 0) {
+        setImportStatus({
+          type: 'error',
+          message: 'No Chrome bookmarks were found to import.',
+        });
+        return;
+      }
+
+      const summary = await importPayload(parsed, { skipDuplicates: skipDupesOnImport });
+      setImportStatus({
+        type: 'success',
+        message: `Imported ${summary.addedLinks} Chrome bookmark${summary.addedLinks === 1 ? '' : 's'} and ${summary.addedCollections} new collection${summary.addedCollections === 1 ? '' : 's'}${summary.skippedDuplicates > 0 ? ` (${summary.skippedDuplicates} duplicates skipped)` : ''}.`,
+      });
+    } catch (err) {
+      setImportStatus({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to read Chrome bookmarks.',
+      });
+    } finally {
+      setImportingChromeBookmarks(false);
     }
   };
 
@@ -1116,15 +1158,30 @@ export function OptionsApp() {
                       onChange={(e) => void handleImportFile(e)}
                     />
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full justify-center"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <Upload className="h-4 w-4" />
-                      Choose .json or .html file
-                    </Button>
+                    <div className="space-y-2.5">
+                      <Button
+                        type="button"
+                        variant="default"
+                        className="w-full justify-center"
+                        disabled={importingChromeBookmarks}
+                        onClick={() => void handleImportChromeBookmarks()}
+                      >
+                        <Bookmark className="h-4 w-4" />
+                        {importingChromeBookmarks
+                          ? 'Importing Chrome bookmarks...'
+                          : 'Import from Chrome Bookmarks'}
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full justify-center"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Upload className="h-4 w-4" />
+                        Choose .json or .html file
+                      </Button>
+                    </div>
 
                     {importStatus && (
                       <div

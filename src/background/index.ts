@@ -1,4 +1,5 @@
 import { getShelfData, saveLink, STORAGE_KEY } from '@/lib/storage';
+import { filterAndSortLinks } from '@/lib/search';
 import { normalizeUrl } from '@/lib/url';
 
 const MENU_SAVE_PAGE = 'linkshelf-save-page';
@@ -193,3 +194,90 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     void refreshActiveTabBadge();
   }
 });
+
+function escapeOmniboxXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function truncateText(value: string, maxLen: number): string {
+  const clean = value.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1)}…`;
+}
+
+if (chrome.omnibox) {
+  chrome.omnibox.setDefaultSuggestion({
+    description: 'Search LinkShelf <dim>(titles, URLs, notes, #tags)</dim>',
+  });
+
+  chrome.omnibox.onInputChanged.addListener((text, suggest) => {
+    void getShelfData().then((data) => {
+      const matches = filterAndSortLinks(data.links, {
+        query: text,
+        sortBy: 'newest',
+      });
+
+      const collectionMap = new Map(data.collections.map((c) => [c.id, c.name]));
+      const seenContent = new Set<string>();
+      const suggestions: chrome.omnibox.SuggestResult[] = [];
+
+      for (const link of matches) {
+        if (seenContent.has(link.url)) continue;
+        seenContent.add(link.url);
+
+        const titleXml = escapeOmniboxXml(truncateText(link.title || link.domain, 70));
+        const noteSnippet = link.note.trim()
+          ? ` — ${truncateText(link.note, 65)}`
+          : '';
+        const colName = link.collectionId ? collectionMap.get(link.collectionId) : undefined;
+        const metaParts = [
+          colName ? `[${colName}]` : '',
+          link.tags.length > 0 ? link.tags.slice(0, 3).map((t) => `#${t}`).join(' ') : '',
+        ].filter(Boolean);
+
+        const metaXml = escapeOmniboxXml(
+          [metaParts.join(' '), noteSnippet].filter(Boolean).join('')
+        );
+        const urlXml = escapeOmniboxXml(truncateText(link.domain, 40));
+
+        suggestions.push({
+          content: link.url,
+          description: `<match>${titleXml}</match>${metaXml ? ` <dim>${metaXml}</dim>` : ''} · <url>${urlXml}</url>`,
+        });
+
+        if (suggestions.length >= 7) break;
+      }
+
+      suggest(suggestions);
+    });
+  });
+
+  chrome.omnibox.onInputEntered.addListener((text, disposition) => {
+    const trimmed = text.trim();
+    const isDirectUrl =
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('file://') ||
+      trimmed.startsWith('ftp://');
+
+    const targetUrl = isDirectUrl
+      ? trimmed
+      : chrome.runtime.getURL(
+          trimmed ? `options.html?q=${encodeURIComponent(trimmed)}` : 'options.html'
+        );
+
+    if (disposition === 'currentTab') {
+      void chrome.tabs.update({ url: targetUrl });
+    } else {
+      void chrome.tabs.create({
+        url: targetUrl,
+        active: disposition === 'newForegroundTab',
+      });
+    }
+  });
+}
