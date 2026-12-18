@@ -2,15 +2,17 @@ import * as React from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   AlertCircle,
+  ArrowUpRight,
   BookmarkCheck,
   Check,
   ChevronDown,
   ChevronUp,
   FolderPlus,
-  Library,
+  Globe,
+  Hash,
+  Link2,
   Plus,
   Search,
-  Sparkles,
   Star,
   Undo2,
   X,
@@ -18,7 +20,6 @@ import {
 import { useLinkShelf } from '@/hooks/useLinkShelf';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -74,6 +75,7 @@ export function PopupApp() {
   const [saveFeedback, setSaveFeedback] = React.useState<string | null>(null);
   const [urlError, setUrlError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [faviconErr, setFaviconErr] = React.useState(false);
 
   // Browse / search state
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -101,6 +103,7 @@ export function PopupApp() {
             faviconUrl: tab.favIconUrl,
             isWebPage: isWeb,
           });
+          setFaviconErr(false);
           if (isWeb) {
             setDraftUrl(tab.url);
             setDraftTitle(tab.title || tab.url);
@@ -150,7 +153,6 @@ export function PopupApp() {
       setDraftCollectionId(existingDuplicate.collectionId ?? '__unsorted__');
       setDraftTags(existingDuplicate.tags);
       setDraftFavourite(existingDuplicate.isFavourite);
-      // Keep popup roomy if already saved unless user expands to edit
       setComposerOpen(false);
     } else if (!existingDuplicate && !manualMode && data.settings.defaultCollectionId) {
       setDraftCollectionId(data.settings.defaultCollectionId);
@@ -186,11 +188,11 @@ export function PopupApp() {
       );
 
       if (res.updatedExisting) {
-        setSaveFeedback('Updated existing shelf entry');
+        setSaveFeedback('Updated');
       } else if (res.wasDuplicate && allowDuplicate) {
-        setSaveFeedback('Saved as separate copy');
+        setSaveFeedback('Copy saved');
       } else {
-        setSaveFeedback('Saved to LinkShelf');
+        setSaveFeedback('Saved');
       }
 
       if (manualMode) {
@@ -271,37 +273,41 @@ export function PopupApp() {
     [data.links]
   );
 
+  const selectedCollectionObj =
+    draftCollectionId !== '__unsorted__' ? collectionMap.get(draftCollectionId) : undefined;
+
   return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider delayDuration={250}>
         <div className="flex h-[585px] w-[420px] flex-col overflow-hidden bg-paper text-ink">
           {/* Header */}
-          <header className="flex shrink-0 items-center justify-between border-b border-border bg-paper px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface p-1 shadow-2xs">
+          <header className="flex shrink-0 items-center justify-between border-b border-border bg-surface/90 px-4 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-paper p-1">
                 <img
                   src="./linkshelf-mark.png"
                   alt="LinkShelf"
                   className="h-full w-full object-contain"
                 />
               </div>
-              <div className="flex items-baseline gap-2">
-                <h1 className="font-serif text-xl leading-none tracking-tight text-ink">
+              <div className="flex items-center gap-2">
+                <h1 className="font-serif text-[21px] leading-none tracking-tight text-ink">
                   LinkShelf
                 </h1>
-                <span className="text-[11px] font-medium text-ink-muted">
+                <span className="rounded-full border border-border bg-paper px-2 py-0.5 text-[10.5px] font-medium text-ink-secondary">
                   {data.links.length} {data.links.length === 1 ? 'link' : 'links'}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <Button
                 type="button"
                 variant="ghost"
                 size="xs"
                 onClick={() => (manualMode ? restoreActiveTabMode() : startManualAdd())}
                 title="Add a custom URL"
+                className="text-ink-secondary hover:text-ink"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {manualMode ? 'Current Tab' : 'Add URL'}
@@ -312,128 +318,146 @@ export function PopupApp() {
                 size="xs"
                 onClick={() => openLibraryPage()}
                 title="Open full Library, Collections & Settings"
+                className="gap-1 border-border-strong/70"
               >
-                <Library className="h-3.5 w-3.5 text-forest" />
-                Library
+                <span>Library</span>
+                <ArrowUpRight className="h-3 w-3 text-forest" />
               </Button>
             </div>
           </header>
 
           {/* Main scrollable body */}
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3.5 py-3">
-            {/* Save / Duplicate Status Card */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3">
+            {/* Unified Editorial Save Sheet */}
             {(activeTabInfo.isWebPage || manualMode) && (
-              <section className="mb-3 rounded-xl border border-border bg-surface shadow-2xs">
-                {/* Card Header Bar */}
-                <div className="flex items-center justify-between gap-2 px-3 py-2">
+              <section className="mb-3.5 shrink-0 overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgba(28,31,29,0.04)]">
+                {/* Sheet Top Bar */}
+                <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-paper/55 px-3 py-2">
                   <div className="flex min-w-0 items-center gap-2">
                     {existingDuplicate ? (
-                      <>
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-forest-soft text-forest">
-                          <Check className="h-3 w-3" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-forest">
-                            Already on your shelf
-                          </p>
-                          <p className="truncate text-[11px] text-ink-muted">
-                            {existingDuplicate.collectionId
-                              ? `In ${collectionMap.get(existingDuplicate.collectionId)?.name ?? 'Collection'}`
-                              : 'In Unsorted'}{' '}
-                            · {extractDomain(existingDuplicate.url)}
-                          </p>
-                        </div>
-                      </>
+                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-forest-soft text-forest">
+                        <Check className="h-3 w-3" />
+                      </span>
+                    ) : activeTabInfo.faviconUrl && !faviconErr && !manualMode ? (
+                      <img
+                        src={activeTabInfo.faviconUrl}
+                        alt=""
+                        onError={() => setFaviconErr(true)}
+                        className="h-4 w-4 shrink-0 rounded-xs object-contain"
+                      />
                     ) : (
-                      <>
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-muted text-ink-secondary">
-                          <Sparkles className="h-3 w-3" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-ink">
-                            {manualMode ? 'Save a custom URL' : 'Save current page'}
-                          </p>
-                          {!manualMode && (
-                            <p className="truncate font-mono text-[10.5px] text-ink-muted">
-                              {extractDomain(activeTabInfo.url)}
-                            </p>
-                          )}
-                        </div>
-                      </>
+                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-muted text-ink-secondary">
+                        <Globe className="h-3 w-3" />
+                      </span>
                     )}
+
+                    <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                      <span
+                        className={`truncate font-semibold ${
+                          existingDuplicate ? 'text-forest' : 'text-ink'
+                        }`}
+                      >
+                        {existingDuplicate
+                          ? 'Already on your shelf'
+                          : manualMode
+                            ? 'Add custom link'
+                            : 'Current page'}
+                      </span>
+                      {!manualMode && (
+                        <>
+                          <span className="text-ink-muted">·</span>
+                          <span className="truncate font-mono text-[10.5px] text-ink-muted">
+                            {extractDomain(
+                              existingDuplicate ? existingDuplicate.url : activeTabInfo.url
+                            )}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     {saveFeedback && (
-                      <Badge variant="default" className="text-[10px]">
+                      <Badge variant="default" className="px-1.5 py-0 text-[10px]">
+                        <Check className="h-2.5 w-2.5" />
                         {saveFeedback}
                       </Badge>
                     )}
-                    <Button
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="xs"
                       onClick={() => setComposerOpen((o) => !o)}
                       aria-expanded={composerOpen}
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink cursor-pointer"
                     >
-                      {existingDuplicate && !composerOpen ? 'Edit note' : composerOpen ? 'Hide' : 'Save'}
+                      {existingDuplicate && !composerOpen
+                        ? 'Edit note'
+                        : composerOpen
+                          ? 'Collapse'
+                          : 'Expand'}
                       {composerOpen ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
+                        <ChevronUp className="h-3 w-3" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
+                        <ChevronDown className="h-3 w-3" />
                       )}
-                    </Button>
+                    </button>
                   </div>
                 </div>
 
-                {/* Collapsible Form */}
+                {/* Seamless Sheet Fields */}
                 <AnimatePresence initial={false}>
                   {composerOpen && (
                     <motion.form
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
                       onSubmit={(e) => handleSaveSubmit(e, false)}
-                      className="overflow-hidden border-t border-border"
+                      className="overflow-hidden divide-y divide-border/60"
                     >
-                      <div className="space-y-2 p-3">
+                      {/* URL (manual only) + Seamless Title */}
+                      <div className="space-y-1.5 px-3 py-2.5">
                         {manualMode && (
                           <div>
-                            <Input
-                              value={draftUrl}
-                              onChange={(e) => {
-                                setDraftUrl(e.target.value);
-                                setUrlError(null);
-                              }}
-                              placeholder="https://..."
-                              className="h-8 font-mono text-xs"
-                              autoFocus
-                              required
-                            />
+                            <div className="flex items-center gap-2 rounded-md bg-paper/70 px-2 py-1">
+                              <Link2 className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                              <input
+                                value={draftUrl}
+                                onChange={(e) => {
+                                  setDraftUrl(e.target.value);
+                                  setUrlError(null);
+                                }}
+                                placeholder="https://..."
+                                className="w-full bg-transparent font-mono text-xs text-ink placeholder:text-ink-muted focus:outline-none"
+                                autoFocus
+                                required
+                              />
+                            </div>
                             {urlError && (
-                              <p className="mt-1 text-[11px] text-danger">{urlError}</p>
+                              <p className="mt-1 text-[11px] font-medium text-danger">
+                                {urlError}
+                              </p>
                             )}
                           </div>
                         )}
 
                         {existingDuplicate && manualMode && (
-                          <div className="flex items-center gap-1.5 rounded-lg border border-amber/25 bg-amber-soft/70 px-2.5 py-1.5 text-[11px] text-amber">
+                          <div className="flex items-center gap-1.5 rounded-md border border-amber/25 bg-amber-soft/75 px-2.5 py-1 text-[11px] font-medium text-amber">
                             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                            <span>
+                            <span className="truncate">
                               Duplicate URL detected — saving updates “{existingDuplicate.title}”.
                             </span>
                           </div>
                         )}
 
-                        <Input
+                        <input
                           value={draftTitle}
                           onChange={(e) => setDraftTitle(e.target.value)}
-                          placeholder="Page title"
-                          className="h-8 text-xs font-medium"
+                          placeholder="Page title..."
+                          aria-label="Page title"
+                          className="w-full bg-transparent text-[13px] font-semibold text-ink placeholder:text-ink-muted focus:outline-none"
                         />
 
-                        <Textarea
+                        <textarea
                           value={draftNote}
                           onChange={(e) => setDraftNote(e.target.value)}
                           onKeyDown={(e) => {
@@ -442,18 +466,27 @@ export function PopupApp() {
                               void handleSaveSubmit();
                             }
                           }}
-                          placeholder="Why are you saving this? Add a personal note..."
+                          placeholder="Add a personal note — why are you saving this?"
                           rows={2}
-                          className="min-h-[54px] text-xs"
+                          className="w-full resize-none bg-transparent text-xs leading-relaxed text-ink-secondary placeholder:text-ink-muted focus:outline-none"
                         />
+                      </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <div className="flex-1">
+                      {/* Metadata Bar: Collection + Favourite + Tags */}
+                      <div className="space-y-1.5 px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-1 items-center gap-1.5">
                             <Select
                               value={draftCollectionId}
                               onValueChange={setDraftCollectionId}
                             >
-                              <SelectTrigger className="h-8 text-xs">
+                              <SelectTrigger className="h-7 w-auto max-w-[205px] gap-1.5 rounded-md border-border/80 bg-paper/70 px-2 text-[11.5px] font-medium">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{
+                                    backgroundColor: selectedCollectionObj?.color ?? '#9CA3AF',
+                                  }}
+                                />
                                 <SelectValue placeholder="Unsorted" />
                               </SelectTrigger>
                               <SelectContent>
@@ -471,69 +504,79 @@ export function PopupApp() {
                                 ))}
                               </SelectContent>
                             </Select>
+
+                            <button
+                              type="button"
+                              onClick={() => setCollectionDialogOpen(true)}
+                              title="New collection"
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border/80 bg-paper/70 text-ink-secondary transition-colors hover:border-border-strong hover:text-ink cursor-pointer"
+                            >
+                              <FolderPlus className="h-3.5 w-3.5" />
+                            </button>
                           </div>
 
-                          <Button
+                          <button
                             type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-8 w-8 shrink-0"
-                            title="New collection"
-                            onClick={() => setCollectionDialogOpen(true)}
-                          >
-                            <FolderPlus className="h-3.5 w-3.5 text-ink-secondary" />
-                          </Button>
-
-                          <Button
-                            type="button"
-                            variant={draftFavourite ? 'soft' : 'outline'}
-                            size="icon"
-                            className="h-8 w-8 shrink-0"
-                            title={draftFavourite ? 'Favourited' : 'Mark favourite'}
                             onClick={() => setDraftFavourite((v) => !v)}
+                            title={draftFavourite ? 'Favourited' : 'Mark favourite'}
+                            aria-label="Mark favourite"
+                            className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors cursor-pointer ${
+                              draftFavourite
+                                ? 'border-forest-border bg-forest-soft text-forest'
+                                : 'border-border/80 bg-paper/70 text-ink-secondary hover:border-border-strong hover:text-ink'
+                            }`}
                           >
                             <Star
-                              className={`h-3.5 w-3.5 ${
+                              className={`h-3 w-3 ${
                                 draftFavourite ? 'fill-forest text-forest' : 'text-ink-muted'
                               }`}
                             />
-                          </Button>
+                            <span>{draftFavourite ? 'Starred' : 'Star'}</span>
+                          </button>
                         </div>
 
-                        <TagInput
-                          tags={draftTags}
-                          onChange={setDraftTags}
-                          suggestions={allTags}
-                          compact
-                          placeholder="Tags (Enter or comma)..."
-                        />
-
-                        <div className="flex items-center justify-between gap-2 pt-0.5">
-                          {existingDuplicate ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="xs"
-                              disabled={saving}
-                              onClick={() => void handleSaveSubmit(undefined, true)}
-                              className="text-ink-muted"
-                            >
-                              Save separate copy
-                            </Button>
-                          ) : (
-                            <span className="text-[10.5px] text-ink-muted">
-                              ⌘/Ctrl + Enter to save
-                            </span>
-                          )}
-
-                          <Button type="submit" size="sm" disabled={saving}>
-                            {saving
-                              ? 'Saving...'
-                              : existingDuplicate
-                                ? 'Update Link'
-                                : 'Save to Shelf'}
-                          </Button>
+                        <div className="flex items-start gap-1.5">
+                          <Hash className="mt-1.5 h-3 w-3 shrink-0 text-ink-muted" />
+                          <div className="min-w-0 flex-1">
+                            <TagInput
+                              tags={draftTags}
+                              onChange={setDraftTags}
+                              suggestions={allTags}
+                              seamless
+                              placeholder="Add tags (comma or Enter)..."
+                            />
+                          </div>
                         </div>
+                      </div>
+
+                      {/* Card Footer Action Strip */}
+                      <div className="flex items-center justify-between gap-2 bg-paper/50 px-3 py-2">
+                        {existingDuplicate ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => void handleSaveSubmit(undefined, true)}
+                            className="text-[11px] font-medium text-ink-muted transition-colors hover:text-ink cursor-pointer"
+                          >
+                            Save separate copy
+                          </button>
+                        ) : (
+                          <span className="text-[10.5px] text-ink-muted">
+                            <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[9.5px]">
+                              Ctrl+Enter
+                            </kbd>{' '}
+                            to save
+                          </span>
+                        )}
+
+                        <Button type="submit" size="sm" disabled={saving} className="h-7.5 px-3 text-xs">
+                          <BookmarkCheck className="h-3.5 w-3.5" />
+                          {saving
+                            ? 'Saving...'
+                            : existingDuplicate
+                              ? 'Update Link'
+                              : 'Save to Shelf'}
+                        </Button>
                       </div>
                     </motion.form>
                   )}
@@ -541,8 +584,8 @@ export function PopupApp() {
               </section>
             )}
 
-            {/* Search + View Filters */}
-            <div className="mb-2.5 space-y-2">
+            {/* Search & Architectural Underline Tabs */}
+            <div className="mb-2.5 shrink-0 space-y-2">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
                 <Input
@@ -550,9 +593,9 @@ export function PopupApp() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search titles, URLs, notes, tags..."
-                  className="h-8 pl-8 pr-8 text-xs"
+                  className="h-8.5 pl-8 pr-12 text-xs shadow-[0_1px_2px_rgba(28,31,29,0.03)]"
                 />
-                {searchQuery && (
+                {searchQuery ? (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
@@ -561,11 +604,15 @@ export function PopupApp() {
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
+                ) : (
+                  <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[9.5px] text-ink-muted">
+                    ⌘K
+                  </kbd>
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex rounded-lg border border-border bg-surface-muted p-0.5">
+              <div className="flex items-center justify-between border-b border-border">
+                <nav className="flex items-center gap-4" aria-label="Shelf views">
                   {(
                     [
                       { id: 'recent', label: 'Recent' },
@@ -579,26 +626,33 @@ export function PopupApp() {
                         key={tab.id}
                         type="button"
                         onClick={() => setActiveView(tab.id)}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer ${
+                        className={`relative pb-2 pt-0.5 text-xs font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'bg-surface text-forest shadow-2xs'
-                            : 'text-ink-secondary hover:text-ink'
+                            ? 'text-forest'
+                            : 'text-ink-muted hover:text-ink'
                         }`}
                       >
                         {tab.label}
+                        {active && (
+                          <motion.span
+                            layoutId="popup-tab-underline"
+                            className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-forest"
+                            transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                          />
+                        )}
                       </button>
                     );
                   })}
-                </div>
+                </nav>
 
                 {activeTagFilter && (
                   <button
                     type="button"
                     onClick={() => setActiveTagFilter(null)}
-                    className="inline-flex items-center gap-1 rounded-md border border-forest-border bg-forest-soft px-2 py-0.5 text-[11px] font-medium text-forest cursor-pointer"
+                    className="mb-1 inline-flex items-center gap-1 rounded-md border border-forest-border bg-forest-soft px-1.5 py-0.5 text-[10.5px] font-medium text-forest cursor-pointer"
                   >
                     #{activeTagFilter}
-                    <X className="h-3 w-3" />
+                    <X className="h-2.5 w-2.5" />
                   </button>
                 )}
               </div>
@@ -653,7 +707,7 @@ export function PopupApp() {
             </div>
 
             {/* Links Feed */}
-            <div className="flex-1 space-y-2 pb-2">
+            <div className="flex-1 space-y-2 pb-1">
               {loading ? (
                 <div className="space-y-2">
                   {[1, 2, 3].map((n) => (
@@ -664,7 +718,7 @@ export function PopupApp() {
                   ))}
                 </div>
               ) : filteredLinks.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/60 px-4 py-8 text-center">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/60 px-4 py-5 text-center">
                   <BookmarkCheck className="mb-2 h-6 w-6 text-forest/60" />
                   <p className="text-xs font-semibold text-ink">
                     {data.links.length === 0
@@ -738,7 +792,7 @@ export function PopupApp() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 12 }}
-                className="mx-3.5 mb-2.5 flex items-center justify-between gap-2 rounded-lg bg-ink px-3 py-2 text-xs text-paper shadow-lg"
+                className="mx-4 mb-2.5 flex items-center justify-between gap-2 rounded-lg bg-ink px-3 py-2 text-xs text-paper shadow-lg"
               >
                 <span className="truncate">Removed “{deletedUndo.title}”</span>
                 <button
@@ -757,34 +811,16 @@ export function PopupApp() {
             )}
           </AnimatePresence>
 
-          {/* Footer */}
-          <footer className="shrink-0 space-y-1 border-t border-border bg-paper px-3.5 py-2 text-[10.5px] text-ink-muted">
-            <div className="flex items-center justify-between">
-              <span>Local-first · Private</span>
-              <button
-                type="button"
-                onClick={() => openLibraryPage('#health')}
-                className="font-medium text-forest hover:underline cursor-pointer"
-              >
-                Link Health & Import/Export →
-              </button>
-            </div>
-            <p className="text-center text-[10.5px] text-ink-muted">
-              Built with <span className="text-forest">♥</span> &amp; lots of coffee by{' '}
-              <a
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  if (e.currentTarget.getAttribute('href') === '#') {
-                    e.preventDefault();
-                  }
-                }}
-                className="font-medium text-ink-secondary underline decoration-border-strong underline-offset-2 transition-colors hover:text-forest hover:decoration-forest"
-              >
-                Kunj Sampat
-              </a>
-            </p>
+          {/* Clean Utility Footer (no casual attribution inside popup) */}
+          <footer className="flex shrink-0 items-center justify-between border-t border-border bg-surface/80 px-4 py-2 text-[10.5px] text-ink-muted">
+            <span>Local-first · Private</span>
+            <button
+              type="button"
+              onClick={() => openLibraryPage('#health')}
+              className="font-medium text-forest hover:underline cursor-pointer"
+            >
+              Link Health &amp; Backup →
+            </button>
           </footer>
         </div>
 

@@ -1272,6 +1272,46 @@ export function OptionsApp() {
                     </div>
                   </div>
 
+                  <div className="rounded-xl border border-border bg-surface p-5">
+                    <h3 className="mb-3 text-sm font-semibold text-ink">
+                      Address Bar Search &amp; Shortcuts
+                    </h3>
+                    <div className="divide-y divide-border text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
+                        <div>
+                          <p className="font-medium text-ink">
+                            Search saved links from Chrome’s top address bar
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-ink-muted">
+                            Click Chrome’s top URL bar, type{' '}
+                            <kbd className="rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[10.5px] text-ink">
+                              shelf
+                            </kbd>{' '}
+                            and press{' '}
+                            <kbd className="rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[10.5px] text-ink">
+                              Tab
+                            </kbd>{' '}
+                            until the bar says <span className="font-medium text-forest">Search LinkShelf</span>, then type any title, note, or #tag.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 py-3">
+                        <span className="font-medium text-ink">Open LinkShelf popup</span>
+                        <kbd className="rounded border border-border bg-paper px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
+                          Ctrl+Shift+L
+                        </kbd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 py-3 last:pb-0">
+                        <span className="font-medium text-ink">Quick-save active tab</span>
+                        <kbd className="rounded border border-border bg-paper px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
+                          Alt+Shift+S
+                        </kbd>
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="rounded-xl border border-danger/25 bg-surface p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LinkShelf",
   "version": "1.0.0",
-  "description": "A calm, local-first personal knowledge and link organizer. Save pages with personal notes, collections, tags, search, and link health checks.",
+  "description": "Save webpages with personal notes, collections, tags, duplicate detection, search, and link health checks—100% local.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -38,7 +38,7 @@
     "bookmarks"
   ],
   "omnibox": {
-    "keyword": "ls"
+    "keyword": "shelf"
   },
   "host_permissions": [
     "http://*/*",

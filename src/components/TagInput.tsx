@@ -8,6 +8,7 @@ interface TagInputProps {
   suggestions?: string[];
   placeholder?: string;
   compact?: boolean;
+  seamless?: boolean;
   id?: string;
 }
 
@@ -17,6 +18,7 @@ export function TagInput({
   suggestions = [],
   placeholder = 'Add tags (Enter or comma)...',
   compact = false,
+  seamless = false,
   id,
 }: TagInputProps) {
   const [draft, setDraft] = React.useState('');
@@ -83,8 +85,11 @@ export function TagInput({
       <div
         onClick={() => inputRef.current?.focus()}
         className={cn(
-          'flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 transition-colors focus-within:border-forest focus-within:ring-2 focus-within:ring-forest/15 cursor-text',
-          compact ? 'min-h-[34px] py-1' : 'min-h-[38px] py-1.5'
+          'flex flex-wrap items-center gap-1.5 transition-colors cursor-text',
+          seamless
+            ? 'min-h-[28px] bg-transparent py-0.5 px-0'
+            : 'rounded-lg border border-border bg-surface px-2.5 focus-within:border-forest focus-within:ring-2 focus-within:ring-forest/15',
+          !seamless && (compact ? 'min-h-[34px] py-1' : 'min-h-[38px] py-1.5')
         )}
       >
         {tags.map((tag) => (
