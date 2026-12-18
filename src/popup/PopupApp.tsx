@@ -278,8 +278,12 @@ export function PopupApp() {
           {/* Header */}
           <header className="flex shrink-0 items-center justify-between border-b border-border bg-paper px-3.5 py-2.5">
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-forest text-paper shadow-xs">
-                <BookmarkCheck className="h-4 w-4" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface p-1 shadow-2xs">
+                <img
+                  src="./linkshelf-mark.png"
+                  alt="LinkShelf"
+                  className="h-full w-full object-contain"
+                />
               </div>
               <div className="flex items-baseline gap-2">
                 <h1 className="font-serif text-xl leading-none tracking-tight text-ink">
@@ -754,15 +758,33 @@ export function PopupApp() {
           </AnimatePresence>
 
           {/* Footer */}
-          <footer className="flex shrink-0 items-center justify-between border-t border-border bg-paper px-3.5 py-1.5 text-[10.5px] text-ink-muted">
-            <span>Local-first · Private</span>
-            <button
-              type="button"
-              onClick={() => openLibraryPage('#health')}
-              className="font-medium text-forest hover:underline cursor-pointer"
-            >
-              Link Health & Import/Export →
-            </button>
+          <footer className="shrink-0 space-y-1 border-t border-border bg-paper px-3.5 py-2 text-[10.5px] text-ink-muted">
+            <div className="flex items-center justify-between">
+              <span>Local-first · Private</span>
+              <button
+                type="button"
+                onClick={() => openLibraryPage('#health')}
+                className="font-medium text-forest hover:underline cursor-pointer"
+              >
+                Link Health & Import/Export →
+              </button>
+            </div>
+            <p className="text-center text-[10.5px] text-ink-muted">
+              Built with <span className="text-forest">♥</span> &amp; lots of coffee by{' '}
+              <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (e.currentTarget.getAttribute('href') === '#') {
+                    e.preventDefault();
+                  }
+                }}
+                className="font-medium text-ink-secondary underline decoration-border-strong underline-offset-2 transition-colors hover:text-forest hover:decoration-forest"
+              >
+                Kunj Sampat
+              </a>
+            </p>
           </footer>
         </div>
 

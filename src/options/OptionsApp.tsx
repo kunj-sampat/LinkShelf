@@ -402,8 +402,12 @@ export function OptionsApp() {
             {/* Brand */}
             <div className="mb-5 flex items-center justify-between px-1.5">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-forest text-paper shadow-xs">
-                  <BookmarkCheck className="h-4.5 w-4.5" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface p-1 shadow-2xs">
+                  <img
+                    src="./linkshelf-mark.png"
+                    alt="LinkShelf"
+                    className="h-full w-full object-contain"
+                  />
                 </div>
                 <div>
                   <h1 className="font-serif text-2xl leading-none tracking-tight text-ink">
@@ -1232,6 +1236,28 @@ export function OptionsApp() {
                 </div>
               )}
             </div>
+
+            <footer className="mt-auto border-t border-border px-8 py-3.5">
+              <div className="mx-auto flex max-w-4xl items-center justify-between text-xs text-ink-muted">
+                <span>LinkShelf · Local-first personal link organizer</span>
+                <p>
+                  Built with <span className="text-forest">♥</span> &amp; lots of coffee by{' '}
+                  <a
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (e.currentTarget.getAttribute('href') === '#') {
+                        e.preventDefault();
+                      }
+                    }}
+                    className="font-medium text-ink-secondary underline decoration-border-strong underline-offset-2 transition-colors hover:text-forest hover:decoration-forest"
+                  >
+                    Kunj Sampat
+                  </a>
+                </p>
+              </div>
+            </footer>
           </main>
         </div>
 
