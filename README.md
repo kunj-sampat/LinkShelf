@@ -18,6 +18,47 @@
 
 ---
 
+## Preview
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/popup-save.png" alt="LinkShelf Popup Save Composer" width="360" />
+      <br />
+      <sub><strong>Instant Save Composer</strong> — title, personal note, collection, star &amp; tags</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/popup.png" alt="LinkShelf Popup Shelf Feed" width="360" />
+      <br />
+      <sub><strong>Compact Shelf Feed</strong> — search notes/tags, favourites &amp; collections</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/library.png" alt="LinkShelf Full Library" width="100%" />
+      <br />
+      <sub><strong>Full Library &amp; Collections</strong> — rich filtering, tags &amp; editing</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/screenshots/link-health.png" alt="LinkShelf Link Health Checker" width="100%" />
+      <br />
+      <sub><strong>Link Health Checker</strong> — local HEAD/GET status checks</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Download & Install via GitHub Releases (3 Steps)
+
+No Chrome Web Store account or paid developer fee needed—install LinkShelf directly in Chrome in under 30 seconds:
+
+1. **Download the release `.zip`**: Go to the [**Releases**](../../releases) page of this repository and download the latest `linkshelf-v*.zip` file, then **extract/unzip** it into a folder on your computer.
+2. **Enable Developer Mode in Chrome**: Open `chrome://extensions` in Google Chrome and toggle **Developer mode** **ON** (top-right corner).
+3. **Load & Pin LinkShelf**: Click **Load unpacked**, select the extracted folder (containing `manifest.json`), then click Chrome’s **Extensions** puzzle icon and **Pin** **LinkShelf** to your toolbar.
+
+---
+
 ## Why LinkShelf?
 
 Browser bookmarks tell you *where* a page is, not **why you saved it**. Over time, bookmark bars accumulate forgotten links, duplicates with tracking parameters (`?utm_source=...`), and dead 404 pages.
@@ -72,6 +113,7 @@ Browser bookmarks tell you *where* a page is, not **why you saved it**. Over tim
 
 ```text
 LinkShelf/
+├── docs/screenshots/            # Extension screenshots for documentation
 ├── public/
 │   ├── manifest.json            # Chrome MV3 manifest (popup, options tab, omnibox, permissions)
 │   ├── linkshelf-logo.png       # Official cropped brand wordmark
@@ -92,47 +134,37 @@ LinkShelf/
 │   │   └── __tests__/           # Vitest unit test suite
 │   ├── types/linkshelf.ts       # Core TypeScript data models & defaults
 │   └── styles/globals.css       # Design tokens & bundled @fontsource fonts
-├── scripts/package-cws.mjs      # Chrome Web Store .zip packager & manifest validator
+├── scripts/package-cws.mjs      # Release .zip packager & manifest validator
 ├── popup.html                   # Extension popup entry
 └── options.html                 # Internal Library & Settings tab entry
 ```
 
 ---
 
-## Getting Started
+## Building from Source
 
 ### Prerequisites
 
-- Node.js `20+` (verified with `v24.19.0`)
+- Node.js `20+`
 - Google Chrome
 
-### Install & Build
+### Install, Test & Build
 
 ```bash
 npm install
+npm test
 npm run build
 ```
 
-### Run Unit Tests
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the generated `dist/` folder.
 
-```bash
-npm test
-```
-
-### Load Unpacked in Chrome (Local Preview)
-
-1. Run `npm run build` so the production bundle exists in `dist/`.
-2. Open `chrome://extensions` in Google Chrome and enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the `dist/` folder inside this repository.
-4. Click the Chrome Extensions puzzle icon and **Pin** **LinkShelf** to your toolbar.
-
-### Package for Chrome Web Store
+### Create a Release `.zip`
 
 ```bash
 npm run package
 ```
 
-This runs `tsc -b && vite build` and validates + packages `dist/` into `release/linkshelf-v1.0.0.zip` with `manifest.json` at the archive root, ready for upload to the Chrome Web Store Developer Dashboard.
+Validates `manifest.json` and packages `dist/` into `release/linkshelf-v1.0.0.zip` ready for GitHub Releases (or Chrome Web Store).
 
 ---
 
